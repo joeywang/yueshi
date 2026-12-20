@@ -1,41 +1,137 @@
-const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
-const { JSDOM } = require('jsdom');
-const html = readFileSync(__dirname + '/index.html', 'utf8');
-const load = () => new JSDOM(html, {
-  runScripts: 'dangerously', pretendToBeVisual: true,
-  beforeParse(w) {
-    const Native = w.Date;
-    w.Date = class extends Native {
-      constructor(...args) { super(...(args.length ? args : [2020, 2, 5, 12])); }
-    };
-  }
-}).window;
-const w = load(), d = w.document;
-const get = id => d.getElementById(id);
-const record = date => { get('day').value = date; get('save').click(); };
-const count = () => get('rows').children.length;
-assert.equal(d.title, '小记');
-assert.equal(d.querySelectorAll('[src],[href]').length, 0);
-assert.match(d.querySelector('blockquote').textContent, /卫生巾/);
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { JSDOM } = require("jsdom");
+const html = readFileSync(__dirname + "/index.html", "utf8");
+const load = (storage) =>
+  new JSDOM(html, {
+    runScripts: "dangerously",
+    pretendToBeVisual: true,
+    beforeParse(w) {
+      if (storage) Object.defineProperty(w, "localStorage", { value: storage });
+      const Native = w.Date;
+      w.Date = class extends Native {
+        constructor(...args) {
+          super(...(args.length ? args : [2020, 2, 5, 12]));
+        }
+      };
+    },
+  }).window;
+const w = load(),
+  d = w.document;
+const get = (id) => d.getElementById(id);
+const record = (date) => {
+  get("day").value = date;
+  get("save").click();
+};
+const count = () => get("rows").children.length;
+assert.equal(d.title, "小记");
+assert.equal(d.querySelectorAll("[src],[href]").length, 0);
+assert.match(d.querySelector("blockquote").textContent, /卫生巾/);
 assert.equal(count(), 0);
-record('2020-03-06'); record(''); assert.equal(count(), 0);
-record('2020-02-28'); record('2020-02-27'); assert.equal(count(), 1);
-record('2020-03-02'); assert.equal(count(), 2);
-assert.match(get('rows').firstChild.textContent, /结束/);
-record('2020-03-02'); assert.equal(count(), 2);
-get('rows').querySelector('button').click(); assert.equal(count(), 1);
-assert.equal(get('day').value, '2020-03-02');
-record('2020-02-29'); assert.equal(count(), 2);
-get('hide').click(); assert.ok(get('page').hidden && !get('cover').hidden);
-get('show').click(); assert.ok(!get('page').hidden && get('cover').hidden);
-Object.defineProperty(d, 'hidden', { value: true });
-d.dispatchEvent(new w.Event('visibilitychange')); assert.ok(get('page').hidden);
-get('show').click();
-const fresh = load(); assert.equal(fresh.document.getElementById('rows').children.length, 0);
+record("2020-03-06");
+record("");
+assert.equal(count(), 0);
+record("2020-02-28");
+record("2020-02-27");
+assert.equal(count(), 1);
+record("2020-03-02");
+assert.equal(count(), 2);
+assert.match(get("rows").firstChild.textContent, /结束/);
+record("2020-03-02");
+assert.equal(count(), 2);
+get("rows").querySelector("button").click();
+assert.equal(count(), 1);
+assert.equal(get("day").value, "2020-03-02");
+record("2020-02-29");
+assert.equal(count(), 2);
+get("hide").click();
+assert.ok(get("page").hidden && !get("cover").hidden);
+get("show").click();
+assert.ok(!get("page").hidden && get("cover").hidden);
+Object.defineProperty(d, "hidden", { value: true });
+d.dispatchEvent(new w.Event("visibilitychange"));
+assert.ok(get("page").hidden);
+get("show").click();
+const fresh = load();
+assert.equal(fresh.document.getElementById("rows").children.length, 0);
 fresh.close();
-w.confirm = () => false; get('clear').click(); assert.equal(count(), 2);
-w.confirm = () => true; get('clear').click(); assert.equal(count(), 0);
-assert.equal(get('save').textContent, '记录经期开始');
+w.confirm = () => false;
+get("clear").click();
+assert.equal(count(), 2);
+w.confirm = () => true;
+get("clear").click();
+assert.equal(count(), 0);
+assert.equal(get("save").textContent, "记录经期开始");
 w.close();
-console.log('PASS: date checks, start/end, undo, cover, visibility, fresh page and clear confirmation');
+console.log(
+  "PASS: date checks, start/end, undo, cover, visibility, fresh page and clear confirmation",
+);
+const store = new Map(),
+  key = "yueshi.periods.v1";
+let fail = false;
+const storage = {
+  getItem: (k) => store.get(k) ?? null,
+  setItem(k, v) {
+    if (fail) throw Error();
+    store.set(k, v);
+  },
+  removeItem: (k) => store.delete(k),
+};
+let page;
+function reopen() {
+  page?.close();
+  page = load(storage);
+  page.confirm = () => true;
+}
+const q = (s) => page.document.querySelector(s),
+  click = (s) => q(s).click();
+const marks = () =>
+  [...page.document.querySelectorAll(".marked")].map((n) => n.textContent);
+reopen();
+assert.ok(q("#days button:nth-child(6)").disabled);
+click("#prev");
+click("#days button:nth-child(28)");
+click("#save");
+assert.equal(store.size, 0);
+assert.deepEqual(marks(), ["28"]);
+page.confirm = () => false;
+click("#toggle");
+assert.equal(store.size, 0);
+page.confirm = () => true;
+click("#toggle");
+assert.equal(store.get(key), '["2020-02-28"]');
+reopen();
+assert.match(q("#save").textContent, /结束/);
+click("#days button:nth-child(2)");
+fail = true;
+click("#save");
+assert.match(q("#msg").textContent, /失败/);
+assert.equal(q("#rows").children.length, 1);
+fail = false;
+click("#save");
+reopen();
+assert.deepEqual(marks(), ["1", "2"]);
+click("#prev");
+assert.deepEqual(marks(), ["28", "29"]);
+click("#rows button");
+reopen();
+assert.equal(q("#rows").children.length, 1);
+click("#clear");
+reopen();
+assert.equal(q("#rows").children.length, 0);
+click("#save");
+click("#toggle");
+assert.equal(store.size, 0);
+reopen();
+assert.equal(q("#rows").children.length, 0);
+store.set(key, '["2020-02-30"]');
+click("#toggle");
+assert.match(q("#msg").textContent, /变化/);
+reopen();
+assert.ok(q("#toggle").hidden);
+click("#save");
+assert.equal(store.get(key), '["2020-02-30"]');
+page.close();
+console.log(
+  "PASS: opt-in, restore, leap day, calendar selection, retry, undo, erase, stale tab and invalid storage",
+);
