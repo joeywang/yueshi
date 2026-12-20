@@ -153,3 +153,14 @@ reopen();
 assert.equal(q("#mood").value, "");
 page.close();
 console.log("PASS optional notes, migration, deletion");
+store.set(
+  key,
+  JSON.stringify(["2019-12-31", "2020-01-02", "2020-01-31", "2020-02-01"]),
+);
+reopen();
+assert.match(q("#stats").textContent, /不足/);
+q("#day").value = "2020-03-01";
+click("#save");
+assert.match(q("#stats").textContent, /31 → 30.*30.5/);
+page.close();
+console.log("PASS history across leap day");

@@ -215,6 +215,12 @@
       <p>不想说出声，也可以直接给对方看这段话。</p>
       <small>求助话术草稿 · 尚未专业审核</small>
     </details>
+    <details>
+      <summary>周期回顾</summary>
+      <p id="stats"></p>
+      <small>仅统计相邻开始日的间隔。漏记会影响结果，不预测、不诊断。</small>
+      <ul id="log"></ul>
+    </details>
     <details id="history">
       <summary id="count">记录</summary>
       <ul id="rows"></ul>
@@ -455,7 +461,33 @@
           .slice(0, 7);
         calendar();
       };
+    function trends() {
+      const starts = events.filter((_, i) => i % 2 === 0),
+        gaps = starts
+          .slice(1)
+          .map((d, i) => (Date.parse(d) - Date.parse(starts[i])) / 86400000)
+          .slice(-6);
+      el("stats").textContent =
+        gaps.length < 2
+          ? "样本不足，至少需要三个开始日。"
+          : "最近间隔（天）：" +
+            gaps.join(" → ") +
+            " · 平均 " +
+            (gaps.reduce((a, b) => a + b, 0) / gaps.length).toFixed(1);
+      el("log").replaceChildren();
+      for (const d of Object.keys(notes).sort().reverse()) {
+        const row = document.createElement("li");
+        row.textContent =
+          d +
+          " " +
+          Object.entries(notes[d])
+            .map(([k, i]) => fields[k][0] + "：" + fields[k][i])
+            .join(" · ");
+        el("log").append(row);
+      }
+    }
     function render(message) {
+      trends();
       calendar();
       el("mode").textContent =
         warning ||
