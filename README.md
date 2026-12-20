@@ -1,21 +1,21 @@
 # 月事 · YueShi
 
-一个可以离线打开的中文经期记录交互原型。无需注册，不接入分析服务，也不需要服务器。
+一个可以离线打开的中英文经期记录交互原型。无需注册，不接入分析服务，也不需要服务器。
 
-**目前是体验版，请只用虚构日期。记录只在当前页面内存中，刷新即清空。**
+**目前是体验版，请只用虚构日期。默认临时模式，刷新即清空。可在页底选择开启未加密的本机保存。**
 
 ## 怎么试用
 
 下载 `index.html`，用支持 JavaScript 的浏览器打开，无需安装或构建。
 
-- 选择今天或之前的日期，依次记录经期开始和结束。
+- 通过月历或日期框选择今天或之前的日期，依次记录经期开始和结束。
 - 展开「记录与删除」，撤销最后一条并改正，或确认清空全部记录。
 - 点击「暂时遮住」隐藏页面；页面进入后台时也会尝试遮住。点击「返回小记」恢复显示。
 - 不填写任何资料，也能阅读在学校初次来月经时的求助话术。
 
 ## 隐私边界
 
-页面标题是「小记」。遮屏不是加锁或加密，不能保证隐藏系统预览、截图或浏览器历史。原型不提供持久存储、云同步、备份或周期预测。求助话术尚未经过专业审核，不用于医疗判断。
+页面标题是「小记」。遮屏不是加锁或加密，不能保证隐藏系统预览、截图或浏览器历史。开启保存后，日期与感受写入当前浏览器同一来源的 localStorage，其他使用者或同源脚本可能读取。仅在自己的设备和独立来源上试用。直接打开文件时浏览器可能不支持保存；清除站点数据、退出隐私浏览或更换来源可能丢失记录。关闭保存会删除本机副本，本页仍可临时使用。请避免多标签同时编辑。月历仅标记已记录的区间或单独的开始日，不推算结束日期。原型不提供云同步或周期预测。求助话术尚未经过专业审核，不用于医疗判断。
 
 请勿在公开 Issue、截图、测试或提交中提供真实经期记录、联系方式或其他个人信息。报告问题时请使用虚构数据，注明浏览器和复现步骤即可。
 
@@ -32,8 +32,36 @@ node test.cjs
 
 ## English
 
-YueShi is a Chinese-language, single-file period tracking prototype. Open `index.html` locally. Use fictional dates only: entries are held in memory and disappear on refresh. The cover is not a lock. Never post personal health data in public issues or pull requests.
+YueShi is a bilingual, single-file period tracking prototype. Open `index.html` locally. Use fictional dates only: entries disappear on refresh by default. Optional browser storage is unencrypted, origin-specific and may not work for local files. Turning it off deletes the stored copy. The cover is not a lock. Never post personal health data in public issues or pull requests.
 
 ## License
 
 [MIT](LICENSE)
+## v0.2
+按所选日期单独记录或删除感受。请先点「记下感受」再换日期；旧版日期在下次写入时升级。
+
+## v0.3
+周期回顾取最近至多六个间隔，不推算漏记日，可独立回看感受。
+
+## v0.4
+首屏可直接打开求助话术，新增护理内容仅供专业审核，见 CARE-REVIEW.md。
+
+## v0.5
+备份使用 Web Crypto：16 字节随机盐、12 字节随机 IV、AES-256-GCM 密文（含认证标签）；PBKDF2-SHA256 600000 次。仅文件加密，恢复会替换而非合并。请先单独备份。Esc 或切入后台清除口令并遮屏。
+
+## v0.6
+仅托管 index.html、sw.js、manifest.webmanifest 和两个 PNG 到独立安全来源。更新静态文件时同步修改 sw.js 缓存版本。关闭全部旧标签再打开。运行 `node offline.cjs` 模拟断网重开。
+
+## v0.7
+页首切换中英文，保留所选日期、感受及打开的面板。语言仅在当前页生效。
+
+## v1.0-rc.1 · 未通过正式版验收
+有本机记录时默认遮屏；本机模式收到其他标签的存储变化时要求重载。遮屏仍然不是密码锁。切换日期前提示未保存的感受。
+
+### 上线前必须验证（只用虚构数据）
+- [ ] iPhone Safari 和 Android Chrome：安装后关闭所有窗口、断网重开，分别测试临时及本机模式、加密下载与跨设备恢复。
+- [ ] VoiceOver / TalkBack、键盘顺序、焦点、200% 字体、320/390px 和桌面宽度；不填写信息找学校求助入口。
+- [ ] 隐私复核：切后台/系统预览、共享设备、删除后重启、离线转在线抓包与日志核对、存储竞争与导入边界。独立审查备份设计。
+- [ ] 专业人员审核知月文案。未审核内容不进入正式版。
+
+已知限制：跨标签检查不是原子事务，请勿同时编辑。服务端可能记录静态访问元数据，浏览器或系统可能备份文件。清空应用不会清除外部文件、浏览历史或系统备份。
