@@ -48,3 +48,6 @@ YueShi is a Chinese-language, single-file period tracking prototype. Open `index
 
 ## v0.5
 备份使用 Web Crypto：16 字节随机盐、12 字节随机 IV、AES-256-GCM 密文（含认证标签）；PBKDF2-SHA256 600000 次。仅文件加密，恢复会替换而非合并。请先单独备份。Esc 或切入后台清除口令并遮屏。
+
+## v0.6
+仅托管 index.html、sw.js、manifest.webmanifest 和两个 PNG 到独立安全来源。更新静态文件时同步修改 sw.js 缓存版本。关闭全部旧标签再打开。运行 `node offline.cjs` 模拟断网重开。

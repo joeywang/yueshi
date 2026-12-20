@@ -5,7 +5,7 @@
     content="width=device-width,initial-scale=1"
   /><meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';form-action 'none';base-uri 'none'"
+    content="default-src 'none';manifest-src 'self';worker-src 'self';img-src 'self';style-src 'unsafe-inline';script-src 'unsafe-inline';form-action 'none';base-uri 'none'"
   /><title>小记</title
   ><style>
     * {
@@ -239,6 +239,14 @@
         >选择备份 <input id="file" type="file" accept=".bin" /></label
       ><button id="importFile">检查并恢复</button>
       <p role="status" id="result"></p>
+    </details>
+    <details>
+      <summary>离线使用</summary>
+      <p>
+        在独立 HTTPS 网站或 localhost
+        打开后，可缓存应用并通过浏览器菜单安装「小记」或添加到主屏幕。缓存不含记录，安装图标和访问历史可能可见。删除缓存请清除站点数据（也会删除本机记录）。
+      </p>
+      <p id="offline" role="status"></p>
     </details>
     <footer>
       体验版 ·
@@ -701,6 +709,23 @@
       if (e.key === "Escape") mask(true);
     });
 
+    if (
+      ["https:", "http:"].includes(location.protocol) &&
+      "serviceWorker" in navigator &&
+      window.isSecureContext
+    ) {
+      const link = document.createElement("link");
+      link.rel = "manifest";
+      link.href = "./manifest.webmanifest";
+      document.head.append(link);
+      navigator.serviceWorker
+        .register("./sw.js")
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => (el("offline").textContent = "离线服务已启用。"))
+        .catch(
+          () => (el("offline").textContent = "离线服务未启用，请联网重试。"),
+        );
+    } else el("offline").textContent = "当前环境不支持安装。";
     restore();
     day.max = day.value = today();
     fill();
