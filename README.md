@@ -1,6 +1,6 @@
 # 月事 · YueShi
 
-一个可以离线打开的中文经期记录交互原型。无需注册，不接入分析服务，也不需要服务器。
+一个可以离线打开的中英文经期记录交互原型。无需注册，不接入分析服务，也不需要服务器。
 
 **目前是体验版，请只用虚构日期。默认临时模式，刷新即清空。可在页底选择开启未加密的本机保存。**
 
@@ -32,7 +32,7 @@ node test.cjs
 
 ## English
 
-YueShi is a Chinese-language, single-file period tracking prototype. Open `index.html` locally. Use fictional dates only: entries disappear on refresh by default. Optional browser storage is unencrypted, origin-specific and may not work for local files. Turning it off deletes the stored copy. The cover is not a lock. Never post personal health data in public issues or pull requests.
+YueShi is a bilingual, single-file period tracking prototype. Open `index.html` locally. Use fictional dates only: entries disappear on refresh by default. Optional browser storage is unencrypted, origin-specific and may not work for local files. Turning it off deletes the stored copy. The cover is not a lock. Never post personal health data in public issues or pull requests.
 
 ## License
 
@@ -51,3 +51,6 @@ YueShi is a Chinese-language, single-file period tracking prototype. Open `index
 
 ## v0.6
 仅托管 index.html、sw.js、manifest.webmanifest 和两个 PNG 到独立安全来源。更新静态文件时同步修改 sw.js 缓存版本。关闭全部旧标签再打开。运行 `node offline.cjs` 模拟断网重开。
+
+## v0.7
+页首切换中英文，保留所选日期、感受及打开的面板。语言仅在当前页生效。

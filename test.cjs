@@ -212,3 +212,20 @@ backupTest().catch((e) => {
   console.error(e);
   process.exitCode = 1;
 });
+{
+  const win = load(),
+    by = (id) => win.document.getElementById(id);
+  by("pain").value = "4";
+  by("day").value = "2020-02-29";
+  by("lang").click();
+  assert.equal(by("pain").value, "4");
+  assert.equal(by("day").value, "2020-02-29");
+  assert.equal(by("save").textContent, "Log period start");
+  assert.equal(by("pain").selectedOptions[0].textContent, "Severe");
+  by("noteSave").click();
+  assert.match(by("log").textContent, /Pain: Severe/);
+  by("lang").click();
+  assert.equal(by("pain").value, "4");
+  win.close();
+  console.log("PASS bilingual draft and history");
+}

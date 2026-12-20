@@ -171,7 +171,10 @@
     }
   </style>
   <main id="page">
-    <header><b>月事</b><button id="hide">暂时遮住</button></header>
+    <header>
+      <b>月事</b><button id="lang">English</button
+      ><button id="hide">暂时遮住</button>
+    </header>
     <small id="mode" role="status"></small>
     <details>
       <summary>知月 · 在学校第一次来月经，怎么开口？</summary>
@@ -259,6 +262,145 @@
   </main>
   <div id="cover" hidden><button id="show">返回小记</button></div>
   <script>
+    let english = false;
+    const dict = {
+      经量: "Flow",
+      少: "Light",
+      中: "Moderate",
+      多: "Heavy",
+      身体感受: "Body",
+      轻松: "Comfortable",
+      疲惫: "Tired",
+      腹胀: "Bloated",
+      头痛: "Headache",
+      疼痛: "Pain",
+      无: "None",
+      轻: "Mild",
+      重: "Severe",
+      心情: "Mood",
+      平静: "Calm",
+      开心: "Happy",
+      低落: "Low",
+      烦躁: "Irritable",
+      未填: "Skip",
+      "删除当天感受？": "Delete this daily note?",
+      "未填写，无变化。": "Nothing entered. No changes.",
+      "已删除感受。": "Daily note deleted.",
+      "已记下感受。": "Daily note recorded.",
+      "无法读取本机记录。仅临时使用，不会覆盖原数据。":
+        "Cannot read local data. Temporary only; original data untouched.",
+      "本机记录已变化，未操作。请刷新后核对。":
+        "Local data changed. Refresh before editing.",
+      "本机操作失败，记录未更改。请检查浏览器权限后重试。":
+        "Storage failed. Nothing changed. Check permissions and retry.",
+      "将当前和以后的日期与感受明文保存在此浏览器，其他使用者可能看到。确认开启？":
+        "Save current and future dates and notes unencrypted in this browser? Others may see them.",
+      "已开启本机保存。": "Local saving enabled.",
+      "删除本机保存的日期与感受？本页仍保留临时记录，刷新后消失。":
+        "Delete saved dates and notes? This tab retains a temporary copy until reload.",
+      "已删除本机副本，切换为临时模式。": "Local copy removed. Temporary mode.",
+      " 年 ": " / ",
+      " 月": "",
+      " 有感受": " · note",
+      " 经期": " · period",
+      "已选 ": "Selected ",
+      "，尚未记录。": ". No changes yet.",
+      "样本不足，至少需要三个开始日。":
+        "Not enough data. Record at least three start dates.",
+      "最近间隔（天）：": "Recent intervals (days): ",
+      " · 平均 ": " · mean ",
+      "临时模式 · 刷新即清空": "Temporary · reload clears entries",
+      "本机保存 · 未加密，不同步": "Local · unencrypted, no sync",
+      开启本机保存: "Enable local saving",
+      关闭并删除本机副本: "Disable and delete local copy",
+      "开始于 ": "Started ",
+      记下这一天: "Log a day",
+      记录经期结束: "Log period end",
+      记录经期开始: "Log period start",
+      "记录与删除 · ": "History and deletion · ",
+      " 条": " dates",
+      "　结束": " End",
+      "　开始": " Start",
+      撤销这条: "Undo",
+      "已撤销，可改日期重新记录。":
+        "Undone. Choose the correct date to log again.",
+      "请选择今天或之前的日期。": "Choose today or an earlier date.",
+      "日期顺序有误，请检查上条记录。":
+        "Check the previous date. Entries must be in order.",
+      "已记下 ": "Recorded ",
+      " 结束": " end",
+      " 开始": " start",
+      "，可在记录中撤销。": ". Undo in history.",
+      "清空当前模式下的全部记录？无法恢复。":
+        "Clear all records in this mode? This cannot be undone.",
+      "记录已清空。": "All entries cleared.",
+      "需要安全浏览环境及至少 12 位口令。":
+        "Use a secure context and at least 12 characters.",
+      "处理中…": "Working…",
+      "替换现有全部记录？日期：": "Replace all entries? Dates: ",
+      " · 感受：": " · notes: ",
+      " · 临时模式": " · temporary",
+      " · 本机明文保存": " · unencrypted local storage",
+      "已取消。": "Cancelled.",
+      "已恢复。": "Restored.",
+      "已请求下载，请检查文件。": "Download requested. Check your files.",
+      "未完成，请检查文件、口令或页面是否变化。":
+        "Not completed. Check the file, passphrase or changes on this page.",
+      "离线服务已启用。": "Offline service active.",
+      "离线服务未启用，请联网重试。":
+        "Offline service unavailable. Reconnect and retry.",
+      "当前环境不支持安装。": "Installation unavailable here.",
+      月事: "YueShi",
+      暂时遮住: "Cover screen",
+      "知月 · 在学校第一次来月经，怎么开口？":
+        "First period at school: how do I ask for help?",
+      "可以找你信任的老师、校医或同学。想单独说，就先问：“我能和你私下说件事吗？”":
+        "Try a trusted teacher, school nurse or friend. You can start with “Can we talk privately?”",
+      "我好像第一次来月经了。你能帮我找一片卫生巾，告诉我洗手间在哪儿吗？":
+        "I think this is my first period. Could you help me get a pad and show me the bathroom?",
+      "不想说出声，也可以直接给对方看这段话。":
+        "You can also show this message instead of saying it aloud.",
+      "NHS · Starting your periods · 2026-12-20 核对来源，待专业审核":
+        "NHS · Starting your periods · source checked 2026-12-20; professional review pending",
+      日期: "Date",
+      "身体与心情 · 可跳过": "Body and mood · optional",
+      记下感受: "Save daily note",
+      删除当天感受: "Delete daily note",
+      上月: "Prev",
+      下月: "Next",
+      一: "M",
+      二: "T",
+      三: "W",
+      四: "T",
+      五: "F",
+      六: "S",
+      日: "S",
+      "圆点为感受，下划线为经期，方框为所选日。未记结束时只标开始日。":
+        "Dot: note. Underline: period. Box: selection. Without an end, only the start is marked.",
+      回到今天: "Today",
+      周期回顾: "Cycle history",
+      "仅统计相邻开始日的间隔。漏记会影响结果，不预测、不诊断。":
+        "Intervals use successive start dates. Missing entries affect results. No predictions or diagnosis.",
+      记录: "History",
+      清空记录: "Clear all records",
+      加密备份与恢复: "Encrypted backup and restore",
+      "仅备份文件加密。请使用至少 12 位独立长口令，遗忘无法找回。清空记录不会删除下载文件。":
+        "Only the file is encrypted. Use a unique passphrase of 12 or more characters. Lost passwords cannot be recovered. Clearing entries does not delete downloads.",
+      口令: "Passphrase",
+      下载加密备份: "Download encrypted backup",
+      选择备份: "Backup file",
+      检查并恢复: "Check and restore",
+      离线使用: "Offline use",
+      "在独立 HTTPS 网站或 localhost 打开后，可缓存应用并通过浏览器菜单安装「小记」或添加到主屏幕。缓存不含记录，安装图标和访问历史可能可见。删除缓存请清除站点数据（也会删除本机记录）。":
+        "On dedicated HTTPS or localhost, install 小记 from the browser menu or add to Home Screen. The app cache excludes records. Icons and browsing history may be visible. Clearing site data removes the cache and local records.",
+      "体验版 · 请用虚构日期。本机保存未加密，使用同一浏览器的人可能看到记录。清除网站数据可能丢失记录。遮住页面不是加锁。":
+        "Preview · Use fictional dates. Local data is unencrypted and visible to others using this browser. Clearing site data may erase entries. Covering is not locking.",
+      返回小记: "Return to notes",
+    };
+    function tr(s) {
+      return english ? (dict[s] ?? s) : s;
+    }
+
     const el = (id) => document.getElementById(id),
       day = el("day"),
       save = el("save");
@@ -300,11 +442,11 @@
       );
       const next = { ...notes };
       if (remove) {
-        if (!confirm("删除当天感受？")) return;
+        if (!confirm(tr("删除当天感受？"))) return;
         delete next[date];
       } else {
         if (!Object.keys(entry).length) {
-          el("msg").textContent = "未填写，无变化。";
+          el("msg").textContent = tr("未填写，无变化。");
           return;
         }
         next[date] = entry;
@@ -312,7 +454,7 @@
       if (
         update(
           events,
-          remove ? "已删除感受。" : "已记下感受。",
+          remove ? tr("已删除感受。") : tr("已记下感受。"),
           snapshot !== null,
           next,
         )
@@ -391,7 +533,9 @@
       if (keep || snapshot !== null) {
         try {
           if (localStorage.getItem(key) !== snapshot) {
-            el("msg").textContent = "本机记录已变化，未操作。请刷新后核对。";
+            el("msg").textContent = tr(
+              "本机记录已变化，未操作。请刷新后核对。",
+            );
             return false;
           }
           const raw = keep
@@ -401,8 +545,9 @@
           else localStorage.removeItem(key);
           snapshot = raw;
         } catch {
-          el("msg").textContent =
-            "本机操作失败，记录未更改。请检查浏览器权限后重试。";
+          el("msg").textContent = tr(
+            "本机操作失败，记录未更改。请检查浏览器权限后重试。",
+          );
           return false;
         }
       }
@@ -416,20 +561,24 @@
       if (snapshot === null) {
         if (
           confirm(
-            "将当前和以后的日期与感受明文保存在此浏览器，其他使用者可能看到。确认开启？",
+            tr(
+              "将当前和以后的日期与感受明文保存在此浏览器，其他使用者可能看到。确认开启？",
+            ),
           )
         )
-          update(events, "已开启本机保存。", true);
+          update(events, tr("已开启本机保存。"), true);
       } else if (
-        confirm("删除本机保存的日期与感受？本页仍保留临时记录，刷新后消失。")
+        confirm(
+          tr("删除本机保存的日期与感受？本页仍保留临时记录，刷新后消失。"),
+        )
       )
-        update(events, "已删除本机副本，切换为临时模式。", false);
+        update(events, tr("已删除本机副本，切换为临时模式。"), false);
     };
     function calendar() {
       const [y, m] = month.split("-").map(Number),
         grid = el("days");
       grid.replaceChildren();
-      el("month").textContent = y + " 年 " + m + " 月";
+      el("month").textContent = y + tr(" 年 ") + m + tr(" 月");
       el("prev").disabled = month === "1000-01";
       el("next").disabled = month >= today().slice(0, 7);
       const n = new Date(y, m, 0).getDate();
@@ -449,7 +598,9 @@
         btn.classList.toggle("noted", !!notes[date]);
         btn.setAttribute(
           "aria-label",
-          date + (notes[date] ? " 有感受" : "") + (marked ? " 经期" : ""),
+          date +
+            (notes[date] ? tr(" 有感受") : "") +
+            (marked ? tr(" 经期") : ""),
         );
         btn.setAttribute("aria-pressed", date === day.value);
         btn.onclick = () => select(date);
@@ -461,7 +612,7 @@
       fill();
       month = date.slice(0, 7);
       calendar();
-      el("msg").textContent = "已选 " + date + "，尚未记录。";
+      el("msg").textContent = tr("已选 ") + date + tr("，尚未记录。");
       save.focus();
     }
     el("now").onclick = () => select(today());
@@ -492,10 +643,10 @@
           .slice(-6);
       el("stats").textContent =
         gaps.length < 2
-          ? "样本不足，至少需要三个开始日。"
-          : "最近间隔（天）：" +
+          ? tr("样本不足，至少需要三个开始日。")
+          : tr("最近间隔（天）：") +
             gaps.join(" → ") +
-            " · 平均 " +
+            tr(" · 平均 ") +
             (gaps.reduce((a, b) => a + b, 0) / gaps.length).toFixed(1);
       el("log").replaceChildren();
       for (const d of Object.keys(notes).sort().reverse()) {
@@ -504,7 +655,7 @@
           d +
           " " +
           Object.entries(notes[d])
-            .map(([k, i]) => fields[k][0] + "：" + fields[k][i])
+            .map(([k, i]) => tr(fields[k][0]) + ": " + tr(fields[k][i]))
             .join(" · ");
         el("log").append(row);
       }
@@ -513,30 +664,30 @@
       trends();
       calendar();
       el("mode").textContent =
-        warning ||
+        tr(warning) ||
         (snapshot === null
-          ? "临时模式 · 刷新即清空"
-          : "本机保存 · 未加密，不同步");
+          ? tr("临时模式 · 刷新即清空")
+          : tr("本机保存 · 未加密，不同步"));
       el("toggle").hidden = !!warning;
       el("toggle").textContent =
-        snapshot === null ? "开启本机保存" : "关闭并删除本机副本";
+        snapshot === null ? tr("开启本机保存") : tr("关闭并删除本机副本");
       const active = events.length % 2;
       el("heading").textContent = active
-        ? "开始于 " + events.at(-1)
-        : "记下这一天";
-      save.textContent = active ? "记录经期结束" : "记录经期开始";
+        ? tr("开始于 ") + events.at(-1)
+        : tr("记下这一天");
+      save.textContent = active ? tr("记录经期结束") : tr("记录经期开始");
       el("msg").textContent = message;
-      el("count").textContent = "记录与删除 · " + events.length + " 条";
+      el("count").textContent = tr("记录与删除 · ") + events.length + tr(" 条");
       el("clear").hidden = !events.length && !Object.keys(notes).length;
       el("rows").replaceChildren();
       events.forEach((d, i) => {
         const li = document.createElement("li");
-        li.textContent = d + (i % 2 ? "　结束" : "　开始");
+        li.textContent = d + (i % 2 ? tr("　结束") : tr("　开始"));
         if (i === events.length - 1) {
           const btn = document.createElement("button");
-          btn.textContent = "撤销这条";
+          btn.textContent = tr("撤销这条");
           btn.onclick = () => {
-            if (update(events.slice(0, -1), "已撤销，可改日期重新记录。")) {
+            if (update(events.slice(0, -1), tr("已撤销，可改日期重新记录。"))) {
               day.value = d;
               fill();
               month = d.slice(0, 7);
@@ -552,7 +703,7 @@
     save.onclick = () => {
       day.max = today();
       if (!valid(day.value) || day.value > day.max || !day.validity.valid) {
-        render("请选择今天或之前的日期。");
+        render(tr("请选择今天或之前的日期。"));
         day.focus();
         return;
       }
@@ -561,17 +712,17 @@
         (day.value < events.at(-1) ||
           (events.length % 2 === 0 && day.value === events.at(-1)))
       ) {
-        render("日期顺序有误，请检查上条记录。");
+        render(tr("日期顺序有误，请检查上条记录。"));
         return;
       }
       const date = day.value;
       if (
         update(
           [...events, date],
-          "已记下 " +
+          tr("已记下 ") +
             date +
-            (events.length % 2 ? " 结束" : " 开始") +
-            "，可在记录中撤销。",
+            (events.length % 2 ? tr(" 结束") : tr(" 开始")) +
+            tr("，可在记录中撤销。"),
         )
       ) {
         month = date.slice(0, 7);
@@ -582,8 +733,8 @@
     };
     el("clear").onclick = () => {
       if (
-        confirm("清空当前模式下的全部记录？无法恢复。") &&
-        update([], "记录已清空。", snapshot !== null, {})
+        confirm(tr("清空当前模式下的全部记录？无法恢复。")) &&
+        update([], tr("记录已清空。"), snapshot !== null, {})
       ) {
         day.value = today();
         fill();
@@ -653,11 +804,11 @@
         version = generation;
       el("pass").value = "";
       if (!crypto.subtle || secret.length < 12) {
-        out.textContent = "需要安全浏览环境及至少 12 位口令。";
+        out.textContent = tr("需要安全浏览环境及至少 12 位口令。");
         return;
       }
       el("exportFile").disabled = el("importFile").disabled = true;
-      out.textContent = "处理中…";
+      out.textContent = tr("处理中…");
       try {
         if (load) {
           const file = el("file").files[0];
@@ -669,20 +820,22 @@
           if (version !== generation) throw Error();
           if (
             !confirm(
-              "替换现有全部记录？日期：" +
+              tr("替换现有全部记录？日期：") +
                 data.events.length +
-                " · 感受：" +
+                tr(" · 感受：") +
                 Object.keys(data.notes).length +
-                (snapshot === null ? " · 临时模式" : " · 本机明文保存"),
+                (snapshot === null ? tr(" · 临时模式") : tr(" · 本机明文保存")),
             )
           ) {
-            out.textContent = "已取消。";
+            out.textContent = tr("已取消。");
             return;
           }
-          if (!update(data.events, "已恢复。", snapshot !== null, data.notes))
+          if (
+            !update(data.events, tr("已恢复。"), snapshot !== null, data.notes)
+          )
             throw Error();
           fill();
-          out.textContent = "已恢复。";
+          out.textContent = tr("已恢复。");
         } else {
           const bytes = await pack(secret);
           if (version !== generation) throw Error();
@@ -693,10 +846,10 @@
           a.download = "notes.bin";
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-          out.textContent = "已请求下载，请检查文件。";
+          out.textContent = tr("已请求下载，请检查文件。");
         }
       } catch {
-        out.textContent = "未完成，请检查文件、口令或页面是否变化。";
+        out.textContent = tr("未完成，请检查文件、口令或页面是否变化。");
       } finally {
         el("file").value = "";
         el("exportFile").disabled = el("importFile").disabled = false;
@@ -721,11 +874,39 @@
       navigator.serviceWorker
         .register("./sw.js")
         .then(() => navigator.serviceWorker.ready)
-        .then(() => (el("offline").textContent = "离线服务已启用。"))
+        .then(() => (el("offline").textContent = tr("离线服务已启用。")))
         .catch(
-          () => (el("offline").textContent = "离线服务未启用，请联网重试。"),
+          () =>
+            (el("offline").textContent = tr("离线服务未启用，请联网重试。")),
         );
-    } else el("offline").textContent = "当前环境不支持安装。";
+    } else el("offline").textContent = tr("当前环境不支持安装。");
+    const labels = [];
+    for (const root of [el("page"), el("cover")]) {
+      const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        const node = walk.currentNode,
+          source = node.data.trim().replace(/\s+/g, " ");
+        if (Object.hasOwn(dict, source)) labels.push([node, source]);
+      }
+    }
+    el("lang").onclick = () => {
+      english = !english;
+      document.documentElement.lang = english ? "en" : "zh-CN";
+      document.title = english ? "Notes" : "小记";
+      el("lang").textContent = english ? "中文" : "English";
+      for (const [node, text] of labels) node.data = tr(text);
+      document
+        .querySelector("section")
+        .setAttribute("aria-label", english ? "Calendar" : "月历");
+      for (const id of ["offline", "result"]) {
+        const n = el(id);
+        const original = Object.keys(dict).find(
+          (k) => dict[k] === n.textContent && n.textContent,
+        );
+        n.textContent = tr(original || n.textContent);
+      }
+      render("");
+    };
     restore();
     day.max = day.value = today();
     fill();
