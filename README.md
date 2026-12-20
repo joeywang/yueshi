@@ -42,3 +42,6 @@ YueShi is a Chinese-language, single-file period tracking prototype. Open `index
 
 ## v0.3
 周期回顾取最近至多六个间隔，不推算漏记日，可独立回看感受。
+
+## v0.4
+首屏可直接打开求助话术，新增护理内容仅供专业审核，见 CARE-REVIEW.md。
