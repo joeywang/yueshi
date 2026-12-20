@@ -8,6 +8,10 @@ const load = (storage) =>
     pretendToBeVisual: true,
     beforeParse(w) {
       if (storage) Object.defineProperty(w, "localStorage", { value: storage });
+      Object.defineProperty(w, "crypto", {
+        value: require("node:crypto").webcrypto,
+      });
+      Object.assign(w, { TextEncoder, TextDecoder });
       const Native = w.Date;
       w.Date = class extends Native {
         constructor(...args) {
@@ -170,3 +174,41 @@ assert.ok(q("details summary").textContent.includes("知月"));
 assert.equal(q("#rows").children.length, 0);
 assert.ok(!html.includes("每隔几小时"));
 page.close();
+async function backupTest() {
+  store.clear();
+  reopen();
+  const s = "synthetic passphrase";
+  click("#save");
+  q("#pain").value = "1";
+  click("#noteSave");
+  const bytes = await page.pack(s);
+  assert.ok(!Buffer.from(bytes).includes("2020"));
+  assert.equal((await page.unpack(s, bytes)).events[0], "2020-03-05");
+  await assert.rejects(page.unpack(s + "!", bytes));
+  click("#clear");
+  Object.defineProperty(q("#file"), "files", {
+    value: [{ size: bytes.length, arrayBuffer: async () => bytes.buffer }],
+  });
+  q("#pass").value = s;
+  page.confirm = () => false;
+  await page.transfer(true);
+  assert.equal(q("#rows").children.length, 0);
+  page.confirm = () => true;
+  q("#pass").value = s;
+  await page.transfer(true);
+  assert.equal(q("#pain").value, "1");
+  assert.equal(q("#rows").children.length, 1);
+  bytes[40] ^= 1;
+  await assert.rejects(page.unpack(s, bytes));
+  q("#pass").value = s;
+  click("#hide");
+  assert.equal(q("#pass").value, "");
+  page.close();
+  console.log(
+    "PASS Web Crypto round trip, cancel, wrong password, tampering and cover",
+  );
+}
+backupTest().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

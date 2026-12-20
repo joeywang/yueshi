@@ -228,6 +228,18 @@
       <ul id="rows"></ul>
       <button id="clear">清空记录</button>
     </details>
+    <details>
+      <summary>加密备份与恢复</summary>
+      <p>
+        仅备份文件加密。请使用至少 12
+        位独立长口令，遗忘无法找回。清空记录不会删除下载文件。
+      </p>
+      <label>口令 <input id="pass" type="password" autocomplete="off" /></label
+      ><button id="exportFile">下载加密备份</button><br /><label
+        >选择备份 <input id="file" type="file" accept=".bin" /></label
+      ><button id="importFile">检查并恢复</button>
+      <p role="status" id="result"></p>
+    </details>
     <footer>
       体验版 ·
       请用虚构日期。本机保存未加密，使用同一浏览器的人可能看到记录。清除网站数据可能丢失记录。遮住页面不是加锁。<br /><button
@@ -386,6 +398,7 @@
           return false;
         }
       }
+      generation++;
       events = list;
       notes = next;
       render(message);
@@ -572,6 +585,11 @@
       }
     };
     function mask(on) {
+      if (on) {
+        generation++;
+        el("pass").value = "";
+        el("file").value = "";
+      }
       el("page").hidden = on;
       el("cover").hidden = !on;
       el(on ? "show" : "hide").focus();
@@ -581,6 +599,108 @@
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) mask(true);
     });
+    let generation = 0;
+    async function vault(secret, salt) {
+      const base = await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(secret),
+        "PBKDF2",
+        false,
+        ["deriveKey"],
+      );
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt, iterations: 600000, hash: "SHA-256" },
+        base,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"],
+      );
+    }
+    async function pack(secret) {
+      const salt = crypto.getRandomValues(new Uint8Array(16)),
+        iv = crypto.getRandomValues(new Uint8Array(12)),
+        data = new TextEncoder().encode(
+          JSON.stringify({ v: 2, events, notes }),
+        );
+      if (data.length > 2000000 - 44) throw Error();
+      const cipher = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        await vault(secret, salt),
+        data,
+      );
+      return new Uint8Array([...salt, ...iv, ...new Uint8Array(cipher)]);
+    }
+    async function unpack(secret, bytes) {
+      if (bytes.length < 45 || bytes.length > 2000000) throw Error();
+      const raw = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: bytes.slice(16, 28) },
+        await vault(secret, bytes.slice(0, 16)),
+        bytes.slice(28),
+      );
+      return decode(new TextDecoder().decode(raw));
+    }
+    async function transfer(load) {
+      const out = el("result"),
+        secret = el("pass").value,
+        version = generation;
+      el("pass").value = "";
+      if (!crypto.subtle || secret.length < 12) {
+        out.textContent = "需要安全浏览环境及至少 12 位口令。";
+        return;
+      }
+      el("exportFile").disabled = el("importFile").disabled = true;
+      out.textContent = "处理中…";
+      try {
+        if (load) {
+          const file = el("file").files[0];
+          if (!file || file.size > 2000000) throw Error();
+          const data = await unpack(
+            secret,
+            new Uint8Array(await file.arrayBuffer()),
+          );
+          if (version !== generation) throw Error();
+          if (
+            !confirm(
+              "替换现有全部记录？日期：" +
+                data.events.length +
+                " · 感受：" +
+                Object.keys(data.notes).length +
+                (snapshot === null ? " · 临时模式" : " · 本机明文保存"),
+            )
+          ) {
+            out.textContent = "已取消。";
+            return;
+          }
+          if (!update(data.events, "已恢复。", snapshot !== null, data.notes))
+            throw Error();
+          fill();
+          out.textContent = "已恢复。";
+        } else {
+          const bytes = await pack(secret);
+          if (version !== generation) throw Error();
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(
+            new Blob([bytes], { type: "application/octet-stream" }),
+          );
+          a.download = "notes.bin";
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+          out.textContent = "已请求下载，请检查文件。";
+        }
+      } catch {
+        out.textContent = "未完成，请检查文件、口令或页面是否变化。";
+      } finally {
+        el("file").value = "";
+        el("exportFile").disabled = el("importFile").disabled = false;
+      }
+    }
+    el("exportFile").onclick = () => transfer(false);
+    el("importFile").onclick = () => transfer(true);
+    window.addEventListener("pagehide", () => mask(true));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") mask(true);
+    });
+
     restore();
     day.max = day.value = today();
     fill();
