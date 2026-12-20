@@ -170,7 +170,7 @@
       content: "·";
     }
   </style>
-  <main id="page">
+  <main id="page" hidden>
     <header>
       <b>月事</b><button id="lang">English</button
       ><button id="hide">暂时遮住</button>
@@ -197,7 +197,7 @@
         id="day"
         autocomplete="off" /></label
     ><button id="save">记录经期开始</button>
-    <p id="msg" role="status"></p>
+    <p tabindex="-1" id="msg" role="status"></p>
     <details id="journal">
       <summary>身体与心情 · 可跳过</summary>
       <p id="forDate"></p>
@@ -251,6 +251,7 @@
       </p>
       <p id="offline" role="status"></p>
     </details>
+    <small>v1.0-rc.1</small>
     <footer>
       体验版 ·
       请用虚构日期。本机保存未加密，使用同一浏览器的人可能看到记录。清除网站数据可能丢失记录。遮住页面不是加锁。<br /><button
@@ -423,7 +424,21 @@
       label.append(box);
       el("fields").append(label);
     }
+    let dirty = false;
+    el("fields").onchange = () => {
+      dirty = true;
+    };
+    function leaveDraft(date) {
+      return (
+        !dirty ||
+        date === el("forDate").textContent ||
+        confirm(
+          english ? "Discard unsaved daily note?" : "放弃尚未保存的感受？",
+        )
+      );
+    }
     function fill() {
+      dirty = false;
       el("forDate").textContent = day.value;
       for (const id of Object.keys(fields))
         el(id).value = notes[day.value]?.[id] || "";
@@ -536,6 +551,7 @@
             el("msg").textContent = tr(
               "本机记录已变化，未操作。请刷新后核对。",
             );
+            el("msg").focus();
             return false;
           }
           const raw = keep
@@ -548,6 +564,7 @@
           el("msg").textContent = tr(
             "本机操作失败，记录未更改。请检查浏览器权限后重试。",
           );
+          el("msg").focus();
           return false;
         }
       }
@@ -608,8 +625,9 @@
       }
     }
     function select(date) {
+      if (!leaveDraft(date)) return;
       day.value = date;
-      fill();
+      if (el("forDate").textContent !== date) fill();
       month = date.slice(0, 7);
       calendar();
       el("msg").textContent = tr("已选 ") + date + tr("，尚未记录。");
@@ -617,6 +635,10 @@
     }
     el("now").onclick = () => select(today());
     day.onchange = () => {
+      if (!leaveDraft(day.value)) {
+        day.value = el("forDate").textContent;
+        return;
+      }
       fill();
       if (valid(day.value) && day.value <= today()) {
         month = day.value.slice(0, 7);
@@ -678,7 +700,10 @@
       save.textContent = active ? tr("记录经期结束") : tr("记录经期开始");
       el("msg").textContent = message;
       el("count").textContent = tr("记录与删除 · ") + events.length + tr(" 条");
-      el("clear").hidden = !events.length && !Object.keys(notes).length;
+      const noteCount = Object.keys(notes).length;
+      el("count").textContent +=
+        (english ? " · notes: " : " · 感受：") + noteCount;
+      el("clear").hidden = !events.length && !noteCount;
       el("rows").replaceChildren();
       events.forEach((d, i) => {
         const li = document.createElement("li");
@@ -687,9 +712,12 @@
           const btn = document.createElement("button");
           btn.textContent = tr("撤销这条");
           btn.onclick = () => {
-            if (update(events.slice(0, -1), tr("已撤销，可改日期重新记录。"))) {
+            if (
+              leaveDraft(d) &&
+              update(events.slice(0, -1), tr("已撤销，可改日期重新记录。"))
+            ) {
               day.value = d;
-              fill();
+              if (el("forDate").textContent !== d) fill();
               month = d.slice(0, 7);
               calendar();
               day.focus();
@@ -727,7 +755,7 @@
       ) {
         month = date.slice(0, 7);
         day.value = date;
-        fill();
+        if (el("forDate").textContent !== date) fill();
         calendar();
       }
     };
@@ -755,6 +783,15 @@
     }
     el("hide").onclick = () => mask(true);
     el("show").onclick = () => mask(false);
+    window.addEventListener("storage", (e) => {
+      if (snapshot !== null && (e.key === key || e.key === null)) {
+        mask(true);
+        el("show").textContent = english
+          ? "Data changed · reload"
+          : "记录已变化 · 重新加载";
+        el("show").onclick = () => location.reload();
+      }
+    });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) mask(true);
     });
@@ -911,5 +948,8 @@
     day.max = day.value = today();
     fill();
     render("");
+    el("page").hidden = false;
+    if (snapshot !== null && (events.length || Object.keys(notes).length))
+      mask(true);
   </script>
 </html>

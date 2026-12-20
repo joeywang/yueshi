@@ -85,6 +85,8 @@ let page;
 function reopen() {
   page?.close();
   page = load(storage);
+  if (!page.document.getElementById("cover").hidden)
+    page.document.getElementById("show").click();
   page.confirm = () => true;
 }
 const q = (s) => page.document.querySelector(s),
@@ -229,3 +231,25 @@ backupTest().catch((e) => {
   win.close();
   console.log("PASS bilingual draft and history");
 }
+{
+  const data = new Map([[key, '["2020-02-28"]']]);
+  const win = load({ getItem: (k) => data.get(k) }),
+    by = (id) => win.document.getElementById(id);
+  assert.ok(by("page").hidden);
+  by("show").click();
+  by("pain").value = "3";
+  by("pain").dispatchEvent(new win.Event("change", { bubbles: true }));
+  win.confirm = () => false;
+  by("days").firstChild.click();
+  assert.equal(by("day").value, "2020-03-05");
+  assert.equal(by("pain").value, "3");
+  win.dispatchEvent(new win.StorageEvent("storage", { key }));
+  assert.ok(by("page").hidden);
+  win.close();
+  console.log("PASS startup cover, draft protection, cross-tab cover");
+}
+assert.match(html, /default-src 'none'/);
+assert.doesNotMatch(
+  html,
+  /sendBeacon|XMLHttpRequest|WebSocket|fetch\(|innerHTML|document\.write/,
+);
