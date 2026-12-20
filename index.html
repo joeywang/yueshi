@@ -147,6 +147,28 @@
       padding-left: 0;
       text-decoration: underline;
     }
+    select {
+      font: inherit;
+      min-height: 46px;
+      border: 1px solid #95848b;
+      border-radius: 8px;
+      background: white;
+      color: inherit;
+    }
+    #fields {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    }
+    #fields label {
+      display: grid;
+    }
+    select:focus-visible {
+      outline: 3px solid #146967;
+    }
+    .noted::after {
+      content: "·";
+    }
   </style>
   <main id="page">
     <header><b>月事</b><button id="hide">暂时遮住</button></header>
@@ -160,6 +182,13 @@
         autocomplete="off" /></label
     ><button id="save">记录经期开始</button>
     <p id="msg" role="status"></p>
+    <details id="journal">
+      <summary>身体与心情 · 可跳过</summary>
+      <p id="forDate"></p>
+      <div id="fields"></div>
+      <button id="noteSave">记下感受</button
+      ><button id="noteDelete">删除当天感受</button>
+    </details>
     <section aria-label="月历">
       <header>
         <button id="prev">上月</button
@@ -171,7 +200,8 @@
         ><span>五</span><span>六</span><span>日</span>
       </div>
       <div class="grid" id="days"></div>
-      <small>下划线为经期，方框为所选日。未记结束时只标开始日。</small
+      <small
+        >圆点为感受，下划线为经期，方框为所选日。未记结束时只标开始日。</small
       ><button id="now">回到今天</button>
     </section>
     <details>
@@ -204,7 +234,65 @@
     const el = (id) => document.getElementById(id),
       day = el("day"),
       save = el("save");
-    let events = [];
+    let events = [],
+      notes = {};
+    const fields = {
+      flow: ["经量", "少", "中", "多"],
+      bodyFeel: ["身体感受", "轻松", "疲惫", "腹胀", "头痛"],
+      pain: ["疼痛", "无", "轻", "中", "重"],
+      mood: ["心情", "平静", "开心", "低落", "烦躁"],
+    };
+    for (const [id, [title, ...options]] of Object.entries(fields)) {
+      const label = document.createElement("label"),
+        box = document.createElement("select");
+      box.id = id;
+      box.autocomplete = "off";
+      label.textContent = title;
+      box.add(new Option("未填", ""));
+      options.forEach((text, i) => box.add(new Option(text, String(i + 1))));
+      label.append(box);
+      el("fields").append(label);
+    }
+    function fill() {
+      el("forDate").textContent = day.value;
+      for (const id of Object.keys(fields))
+        el(id).value = notes[day.value]?.[id] || "";
+      el("noteDelete").hidden = !notes[day.value];
+    }
+    function edit(remove) {
+      const date = day.value;
+      if (!valid(date) || date > today()) {
+        day.focus();
+        return;
+      }
+      const entry = Object.fromEntries(
+        Object.keys(fields)
+          .filter((id) => el(id).value)
+          .map((id) => [id, el(id).value]),
+      );
+      const next = { ...notes };
+      if (remove) {
+        if (!confirm("删除当天感受？")) return;
+        delete next[date];
+      } else {
+        if (!Object.keys(entry).length) {
+          el("msg").textContent = "未填写，无变化。";
+          return;
+        }
+        next[date] = entry;
+      }
+      if (
+        update(
+          events,
+          remove ? "已删除感受。" : "已记下感受。",
+          snapshot !== null,
+          next,
+        )
+      )
+        fill();
+    }
+    el("noteSave").onclick = () => edit(false);
+    el("noteDelete").onclick = () => edit(true);
     function today() {
       const d = new Date();
       return [
@@ -225,33 +313,62 @@
         new Date(d).toISOString().slice(0, 10) === d
       );
     }
+    function decode(raw) {
+      let data = JSON.parse(raw);
+      if (Array.isArray(data)) data = { v: 2, events: data, notes: {} };
+      const { v, events: list, notes: map } = data;
+      if (
+        v !== 2 ||
+        !Array.isArray(list) ||
+        !list.every(
+          (d, i) =>
+            valid(d) && (!i || (i % 2 ? d >= list[i - 1] : d > list[i - 1])),
+        ) ||
+        !map ||
+        typeof map !== "object" ||
+        Array.isArray(map)
+      )
+        throw Error();
+      for (const [date, row] of Object.entries(map))
+        if (
+          !valid(date) ||
+          !row ||
+          typeof row !== "object" ||
+          Array.isArray(row) ||
+          !Object.keys(row).length ||
+          !Object.entries(row).every(
+            ([id, n]) =>
+              Object.hasOwn(fields, id) &&
+              typeof n === "string" &&
+              /^[1-9]$/.test(n) &&
+              Number(n) < fields[id].length,
+          )
+        )
+          throw Error();
+      return { events: list, notes: map };
+    }
     function restore() {
       try {
         const raw = localStorage.getItem(key);
         if (raw === null) return;
-        const list = JSON.parse(raw);
-        if (
-          !Array.isArray(list) ||
-          !list.every(
-            (d, i) =>
-              valid(d) && (!i || (i % 2 ? d >= list[i - 1] : d > list[i - 1])),
-          )
-        )
-          throw Error();
-        events = list;
+        const data = decode(raw);
+        events = data.events;
+        notes = data.notes;
         snapshot = raw;
       } catch {
         warning = "无法读取本机记录。仅临时使用，不会覆盖原数据。";
       }
     }
-    function update(list, message, keep = snapshot !== null) {
+    function update(list, message, keep = snapshot !== null, next = notes) {
       if (keep || snapshot !== null) {
         try {
           if (localStorage.getItem(key) !== snapshot) {
             el("msg").textContent = "本机记录已变化，未操作。请刷新后核对。";
             return false;
           }
-          const raw = keep ? JSON.stringify(list) : null;
+          const raw = keep
+            ? JSON.stringify({ v: 2, events: list, notes: next })
+            : null;
           if (keep) localStorage.setItem(key, raw);
           else localStorage.removeItem(key);
           snapshot = raw;
@@ -262,6 +379,7 @@
         }
       }
       events = list;
+      notes = next;
       render(message);
       return true;
     }
@@ -269,12 +387,12 @@
       if (snapshot === null) {
         if (
           confirm(
-            "将当前和以后的日期明文保存在此浏览器，其他使用者可能看到。确认开启？",
+            "将当前和以后的日期与感受明文保存在此浏览器，其他使用者可能看到。确认开启？",
           )
         )
           update(events, "已开启本机保存。", true);
       } else if (
-        confirm("删除本机保存的日期？本页仍保留临时记录，刷新后消失。")
+        confirm("删除本机保存的日期与感受？本页仍保留临时记录，刷新后消失。")
       )
         update(events, "已删除本机副本，切换为临时模式。", false);
     };
@@ -299,7 +417,11 @@
         btn.textContent = i;
         btn.disabled = date > today();
         btn.classList.toggle("marked", marked);
-        btn.setAttribute("aria-label", date + (marked ? " 经期" : ""));
+        btn.classList.toggle("noted", !!notes[date]);
+        btn.setAttribute(
+          "aria-label",
+          date + (notes[date] ? " 有感受" : "") + (marked ? " 经期" : ""),
+        );
         btn.setAttribute("aria-pressed", date === day.value);
         btn.onclick = () => select(date);
         grid.append(btn);
@@ -307,6 +429,7 @@
     }
     function select(date) {
       day.value = date;
+      fill();
       month = date.slice(0, 7);
       calendar();
       el("msg").textContent = "已选 " + date + "，尚未记录。";
@@ -314,6 +437,7 @@
     }
     el("now").onclick = () => select(today());
     day.onchange = () => {
+      fill();
       if (valid(day.value) && day.value <= today()) {
         month = day.value.slice(0, 7);
         calendar();
@@ -348,7 +472,7 @@
       save.textContent = active ? "记录经期结束" : "记录经期开始";
       el("msg").textContent = message;
       el("count").textContent = "记录与删除 · " + events.length + " 条";
-      el("clear").hidden = !events.length;
+      el("clear").hidden = !events.length && !Object.keys(notes).length;
       el("rows").replaceChildren();
       events.forEach((d, i) => {
         const li = document.createElement("li");
@@ -359,6 +483,7 @@
           btn.onclick = () => {
             if (update(events.slice(0, -1), "已撤销，可改日期重新记录。")) {
               day.value = d;
+              fill();
               month = d.slice(0, 7);
               calendar();
               day.focus();
@@ -395,16 +520,18 @@
         )
       ) {
         month = date.slice(0, 7);
-        day.value = today();
+        day.value = date;
+        fill();
         calendar();
       }
     };
     el("clear").onclick = () => {
       if (
         confirm("清空当前模式下的全部记录？无法恢复。") &&
-        update([], "记录已清空。")
+        update([], "记录已清空。", snapshot !== null, {})
       ) {
         day.value = today();
+        fill();
         month = day.value.slice(0, 7);
         calendar();
         save.focus();
@@ -422,6 +549,7 @@
     });
     restore();
     day.max = day.value = today();
+    fill();
     render("");
   </script>
 </html>

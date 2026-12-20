@@ -37,3 +37,5 @@ YueShi is a Chinese-language, single-file period tracking prototype. Open `index
 ## License
 
 [MIT](LICENSE)
+## v0.2
+按所选日期单独记录或删除感受。请先点「记下感受」再换日期；旧版日期在下次写入时升级。
