@@ -2,7 +2,7 @@
 
 一个可以离线打开的中英文经期记录交互原型。无需注册，不接入分析服务，也不需要服务器。
 
-**目前是体验版，请只用虚构日期。默认临时模式，刷新即清空。可在页底选择开启未加密的本机保存。**
+**目前是体验版，请只用虚构日期。默认临时模式，刷新即清空。可选「本机应用锁」加密保存，或在页底另选明文保存。**
 
 ## 怎么试用
 
@@ -15,7 +15,7 @@
 
 ## 隐私边界
 
-页面标题是「小记」。遮屏不是加锁或加密，不能保证隐藏系统预览、截图或浏览器历史。开启保存后，日期与感受写入当前浏览器同一来源的 localStorage，其他使用者或同源脚本可能读取。仅在自己的设备和独立来源上试用。直接打开文件时浏览器可能不支持保存；清除站点数据、退出隐私浏览或更换来源可能丢失记录。关闭保存会删除本机副本，本页仍可临时使用。请避免多标签同时编辑。月历仅标记已记录的区间或单独的开始日，不推算结束日期。原型不提供云同步或周期预测。求助话术尚未经过专业审核，不用于医疗判断。
+页面标题是「小记」。遮屏不是加锁或加密，不能保证隐藏系统预览、截图或浏览器历史。选择明文保存后，日期与感受写入当前浏览器同一来源的 localStorage，其他使用者或同源脚本可能读取。仅在自己的设备和独立来源上试用。直接打开文件时浏览器可能不支持保存；清除站点数据、退出隐私浏览或更换来源可能丢失记录。关闭保存会删除本机副本，本页仍可临时使用。请避免多标签同时编辑。月历仅标记已记录的区间或单独的开始日，不推算结束日期。原型不提供云同步或周期预测。求助话术尚未经过专业审核，不用于医疗判断。
 
 请勿在公开 Issue、截图、测试或提交中提供真实经期记录、联系方式或其他个人信息。报告问题时请使用虚构数据，注明浏览器和复现步骤即可。
 
@@ -32,7 +32,7 @@ node test.cjs
 
 ## English
 
-YueShi is a bilingual, single-file period tracking prototype. Open `index.html` locally. Use fictional dates only: entries disappear on refresh by default. Optional browser storage is unencrypted, origin-specific and may not work for local files. Turning it off deletes the stored copy. The cover is not a lock. Never post personal health data in public issues or pull requests.
+YueShi is a bilingual, single-file period tracking prototype. Open `index.html` locally. Use fictional dates only: entries disappear on refresh by default. Legacy opt-in plaintext storage is unencrypted, origin-specific and may not work for local files. Turning it off deletes the stored copy. The cover is not a lock. Never post personal health data in public issues or pull requests.
 
 ## License
 
@@ -47,7 +47,7 @@ YueShi is a bilingual, single-file period tracking prototype. Open `index.html` 
 首屏可直接打开求助话术，新增护理内容仅供专业审核，见 CARE-REVIEW.md。
 
 ## v0.5
-备份使用 Web Crypto：16 字节随机盐、12 字节随机 IV、AES-256-GCM 密文（含认证标签）；PBKDF2-SHA256 600000 次。仅文件加密，恢复会替换而非合并。请先单独备份。Esc 或切入后台清除口令并遮屏。
+备份使用 Web Crypto：16 字节随机盐、12 字节随机 IV、AES-256-GCM 密文（含认证标签）；PBKDF2-SHA256 600000 次。备份文件独立加密，恢复会替换而非合并。请先单独备份。Esc 或切入后台清除口令并遮屏。
 
 ## v0.6
 仅托管 index.html、sw.js、manifest.webmanifest 和两个 PNG 到独立安全来源。更新静态文件时同步修改 sw.js 缓存版本。关闭全部旧标签再打开。运行 `node offline.cjs` 模拟断网重开。
@@ -65,3 +65,11 @@ YueShi is a bilingual, single-file period tracking prototype. Open `index.html` 
 - [ ] 专业人员审核知月文案。未审核内容不进入正式版。
 
 已知限制：跨标签检查不是原子事务，请勿同时编辑。服务端可能记录静态访问元数据，浏览器或系统可能备份文件。清空应用不会清除外部文件、浏览历史或系统备份。
+
+## 本机应用锁 · Local app lock (preview)
+
+先用独立口令导出加密备份，关闭其他标签页。展开「本机应用锁」，输入两次独立长口令（至少 12 个字符），选择「加密并锁定」。锁定会清除未保存的编辑。遗忘口令无法重置。解锁后可关闭并删除本机副本，此时应用锁也会关闭。清除数据不会删除已下载的备份。
+
+Use HTTPS or localhost with Web Crypto and writable storage. Back up separately first. Choose **Local app lock** and enter a unique long passphrase twice. Setup replaces the existing storage value with encrypted records; historical plaintext copies in browser backups may remain. The lock is optional; existing installations are not migrated automatically. Lock manually, press Escape, switch away or leave idle for two minutes. Unsaved edits are discarded. Unlock to disable and delete the encrypted copy. There is no passphrase reset.
+
+The `locked-v1:` entry uses the existing Web Crypto PBKDF2-SHA256 settings and AES-256-GCM with a fresh IV per save, independent salt and local-only authenticated context. The app does not persist the passphrase or key. This protects stored records, not a compromised browser, scripts running during unlock, screenshots, or OS previews. Timers and visibility events depend on the browser. Avoid shared devices and simultaneous tabs. Test the installed app, offline relaunch, and file picker on real phones before release.

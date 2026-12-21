@@ -266,3 +266,134 @@ assert.doesNotMatch(
   html,
   /sendBeacon|XMLHttpRequest|WebSocket|fetch\(|innerHTML|document\.write/,
 );
+async function lockTest() {
+  const db = new Map(),
+    pass = "fictional-long-secret",
+    date = "2019-08-20";
+  let blocked = false;
+  const disk = {
+    getItem: (k) => db.get(k) ?? null,
+    setItem(k, v) {
+      if (blocked) throw Error();
+      db.set(k, v);
+    },
+    removeItem: (k) => db.delete(k),
+  };
+  const original = JSON.stringify({
+    v: 2,
+    events: [date],
+    notes: { [date]: { pain: "2" } },
+  });
+  db.set(key, original);
+  let app = load(disk);
+  const by = (id) => app.document.getElementById(id);
+  const setup = async (repeat = pass) => {
+    by("newSecret").value = pass;
+    by("repeatSecret").value = repeat;
+    await by("enableLock").onclick();
+  };
+  const unlock = async (secret = pass) => {
+    by("unlockSecret").value = secret;
+    await by("unlock").onclick();
+  };
+  by("show").click();
+  app.confirm = () => true;
+  await setup("mistake");
+  assert.equal(db.get(key), original);
+  blocked = true;
+  await setup();
+  assert.equal(db.get(key), original);
+  blocked = false;
+  await setup();
+  const first = db.get(key);
+  assert.ok(
+    !first.includes(date) && !first.includes(pass) && !first.includes("pain"),
+  );
+  assert.equal(db.size, 1);
+  assert.ok(by("page").hidden && by("show").hidden);
+  assert.equal(by("rows").children.length, 0);
+  assert.ok(!app.document.body.textContent.includes(date));
+  app.close();
+  app = load(disk);
+  by("show").click();
+  assert.ok(by("page").hidden);
+  await unlock("wrong-long-secret");
+  assert.ok(by("page").hidden);
+  assert.equal(db.get(key), first);
+  await unlock();
+  assert.ok(!by("page").hidden);
+  assert.equal(by("rows").children.length, 1);
+  by("day").value = date;
+  by("day").dispatchEvent(new app.Event("change"));
+  assert.equal(by("pain").value, "2");
+  blocked = true;
+  await by("save").onclick();
+  assert.equal(db.get(key), first);
+  blocked = false;
+  await by("save").onclick();
+  assert.equal(by("rows").children.length, 2);
+  const second = db.get(key);
+  assert.notEqual(first, second);
+  assert.ok(!second.includes(date));
+  app.dispatchEvent(new app.Event("pagehide"));
+  assert.ok(by("page").hidden);
+  assert.equal(by("pain").value, "");
+  const pending = unlock();
+  by("hide").click();
+  await pending;
+  assert.ok(by("page").hidden);
+  await unlock();
+  assert.equal(by("rows").children.length, 2);
+  const saving = by("save").onclick();
+  by("hide").click();
+  await saving;
+  assert.equal(db.get(key), second);
+  assert.ok(by("page").hidden);
+  by("gateLang").click();
+  assert.equal(by("unlock").textContent, "Unlock");
+  let idle;
+  const later = app.setTimeout.bind(app);
+  app.setTimeout = (fn, ms, ...args) =>
+    ms === 120000 ? ((idle = fn), 0) : later(fn, ms, ...args);
+  await unlock();
+  assert.equal(by("hide").textContent, "Lock now");
+  idle();
+  assert.ok(by("page").hidden);
+  await unlock();
+  app.confirm = () => true;
+  const backup = await app.pack("another fictional secret");
+  await by("clear").onclick();
+  assert.equal(by("rows").children.length, 0);
+  Object.defineProperty(by("file"), "files", {
+    value: [{ size: backup.length, arrayBuffer: async () => backup.buffer }],
+  });
+  by("pass").value = "another fictional secret";
+  await app.transfer(true);
+  assert.equal(by("rows").children.length, 2);
+  assert.ok(!db.get(key).includes(date));
+  Object.defineProperty(app.document, "hidden", {
+    value: true,
+    configurable: true,
+  });
+  app.document.dispatchEvent(new app.Event("visibilitychange"));
+  assert.ok(by("page").hidden);
+  app.close();
+  app = load(disk);
+  await unlock();
+  assert.equal(by("rows").children.length, 2);
+  app.dispatchEvent(new app.StorageEvent("storage", { key }));
+  assert.ok(by("page").hidden && by("gate").hidden);
+  app.close();
+  db.set(key, second.slice(0, -8) + "AAAAAAAA");
+  app = load(disk);
+  await unlock();
+  assert.ok(by("page").hidden);
+  app.close();
+  console.log(
+    "PASS encrypted migration, failures, reopen, relock, interrupted operations and damaged data",
+  );
+}
+lockTest().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

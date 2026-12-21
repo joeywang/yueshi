@@ -113,7 +113,6 @@
       color: #20605a;
     }
     #cover {
-      margin-top: 30vh;
       text-align: center;
     }
     body {
@@ -159,7 +158,9 @@
     #page:has(#day[aria-invalid]) #msg {
       color: #902938;
     }
-    #msg { margin: 8px 0 12px; }
+    #msg {
+      margin: 8px 0 12px;
+    }
     #mode {
       display: block;
       padding: 6px 10px;
@@ -191,6 +192,27 @@
     }
     .noted::after {
       content: "·";
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #cover {
+      margin: 12vh auto 0;
+      max-width: 23rem;
+    }
+    #gate input,
+    #setup input,
+    #unlock,
+    #enableLock {
+      display: block;
+      width: 100%;
+      min-height: 46px;
+      margin: 6px 0 14px;
+    }
+    #unlock,
+    #enableLock {
+      background: #572139;
+      color: white;
     }
   </style>
   <main id="page" hidden>
@@ -255,10 +277,31 @@
       <ul id="rows"></ul>
       <button id="clear">清空记录</button>
     </details>
+    <details id="setup">
+      <summary>本机应用锁</summary>
+      <p>
+        开启后，当前记录和以后保存的记录将在此浏览器加密。切到后台或闲置 2
+        分钟后锁定，未保存的内容会丢失。请先备份，遗忘口令无法找回。
+      </p>
+      <label
+        >新口令（至少 12 个字符）<input
+          type="password"
+          id="newSecret"
+          autocomplete="new-password"
+      /></label>
+      <label
+        >确认口令<input
+          type="password"
+          id="repeatSecret"
+          autocomplete="new-password"
+      /></label>
+      <button id="enableLock">加密并锁定</button>
+      <p id="setupError" role="status"></p>
+    </details>
     <details>
       <summary>加密备份与恢复</summary>
       <p>
-        仅备份文件加密。请使用至少 12
+        备份文件单独加密。请使用至少 12
         位独立长口令，遗忘无法找回。清空记录不会删除下载文件。
       </p>
       <label>口令 <input id="pass" type="password" autocomplete="off" /></label
@@ -275,17 +318,29 @@
       </p>
       <p id="offline" role="status"></p>
     </details>
-    <small>v1.0-rc.1</small>
+    <small>v1.0-rc.1 · lock preview</small>
     <footer>
       体验版 ·
-      请用虚构日期。本机保存未加密，使用同一浏览器的人可能看到记录。清除网站数据可能丢失记录。遮住页面不是加锁。<br /><button
+      请用虚构日期。未开启应用锁时，本机保存为明文。清除网站数据可能丢失记录。遮住页面不是加锁。<br /><button
         id="toggle"
       >
         开启本机保存
       </button>
     </footer>
   </main>
-  <div id="cover" hidden><button id="show">返回小记</button></div>
+  <div id="cover" hidden>
+    <button id="show">返回小记</button>
+    <div id="gate" hidden>
+      <button id="gateLang">English</button>
+      <h1>小记已锁定</h1>
+      <label
+        >本机口令<input type="password" id="unlockSecret" autocomplete="off"
+      /></label>
+      <button id="unlock">解锁</button>
+      <p role="status" id="gateError"></p>
+      <small>口令无法重置。清除站点数据会删除本机记录。</small>
+    </div>
+  </div>
   <script>
     let english = false;
     const dict = {
@@ -409,8 +464,8 @@
       记录: "History",
       清空记录: "Clear all records",
       加密备份与恢复: "Encrypted backup and restore",
-      "仅备份文件加密。请使用至少 12 位独立长口令，遗忘无法找回。清空记录不会删除下载文件。":
-        "Only the file is encrypted. Use a unique passphrase of 12 or more characters. Lost passwords cannot be recovered. Clearing entries does not delete downloads.",
+      "备份文件单独加密。请使用至少 12 位独立长口令，遗忘无法找回。清空记录不会删除下载文件。":
+        "Backup files are encrypted separately. Use a unique passphrase of 12 or more characters. Lost passwords cannot be recovered. Clearing entries does not delete downloads.",
       口令: "Passphrase",
       下载加密备份: "Download encrypted backup",
       选择备份: "Backup file",
@@ -418,8 +473,28 @@
       离线使用: "Offline use",
       "在独立 HTTPS 网站或 localhost 打开后，可缓存应用并通过浏览器菜单安装「小记」或添加到主屏幕。缓存不含记录，安装图标和访问历史可能可见。删除缓存请清除站点数据（也会删除本机记录）。":
         "On dedicated HTTPS or localhost, install 小记 from the browser menu or add to Home Screen. The app cache excludes records. Icons and browsing history may be visible. Clearing site data removes the cache and local records.",
-      "体验版 · 请用虚构日期。本机保存未加密，使用同一浏览器的人可能看到记录。清除网站数据可能丢失记录。遮住页面不是加锁。":
-        "Preview · Use fictional dates. Local data is unencrypted and visible to others using this browser. Clearing site data may erase entries. Covering is not locking.",
+      "体验版 · 请用虚构日期。未开启应用锁时，本机保存为明文。清除网站数据可能丢失记录。遮住页面不是加锁。":
+        "Preview · Use fictional dates. Without app lock, local storage is unencrypted. Clearing site data may erase entries. Covering is not locking.",
+      本机应用锁: "Local app lock",
+      "开启后，当前记录和以后保存的记录将在此浏览器加密。切到后台或闲置 2 分钟后锁定，未保存的内容会丢失。请先备份，遗忘口令无法找回。":
+        "Encrypt existing and future records in this browser. Switching away or 2 minutes of inactivity locks the app and discards unsaved edits. Back up first. Lost passphrases cannot be recovered.",
+      "新口令（至少 12 个字符）": "New passphrase (at least 12 characters)",
+      确认口令: "Repeat passphrase",
+      加密并锁定: "Encrypt and lock",
+      小记已锁定: "Notes locked",
+      本机口令: "Local passphrase",
+      解锁: "Unlock",
+      "口令无法重置。清除站点数据会删除本机记录。":
+        "No passphrase reset. Clearing site data deletes local records.",
+      "本机加密 · 后台或闲置 2 分钟锁定":
+        "Encrypted here · locks on exit or after 2 idle minutes",
+      立即锁定: "Lock now",
+      "请两次输入相同的口令，至少 12 个字符。":
+        "Enter the same passphrase twice, at least 12 characters.",
+      "未能加密。请检查安全环境、存储权限及其他标签页。":
+        "Not encrypted. Check secure context, storage access and other tabs.",
+      "未能解锁。请检查口令、浏览器或本机数据。":
+        "Could not unlock. Check the passphrase, browser or local data.",
       返回小记: "Return to notes",
     };
     function tr(s) {
@@ -494,15 +569,13 @@
         }
         next[date] = entry;
       }
-      if (
-        update(
-          events,
-          remove ? tr("已删除感受。") : tr("已记下感受。"),
-          snapshot !== null,
-          next,
-        )
-      )
-        fill();
+      return update(
+        events,
+        remove ? tr("已删除感受。") : tr("已记下感受。"),
+        snapshot !== null,
+        next,
+        fill,
+      );
     }
     el("noteSave").onclick = () => edit(false);
     el("noteDelete").onclick = () => edit(true);
@@ -560,10 +633,137 @@
           throw Error();
       return { events: list, notes: map };
     }
+    // Same storage slot as legacy entries: never maintain a plaintext mirror.
+    const prefix = "locked-v1:",
+      aad = "YueShi/local/v1";
+    let protectedMode = false,
+      session = null,
+      busy = false;
+    const encode = (bytes) =>
+      btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
+    const bytesOf = (text) =>
+      Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+    async function seal(active, raw) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const cipher = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv, additionalData: new TextEncoder().encode(aad) },
+        active.key,
+        new TextEncoder().encode(raw),
+      );
+      return (
+        prefix +
+        encode(active.salt) +
+        ":" +
+        encode(iv) +
+        ":" +
+        encode(new Uint8Array(cipher))
+      );
+    }
+    function current(version) {
+      return version === generation && !document.hidden;
+    }
+    function setBusy(on) {
+      busy = on;
+      el("unlock").disabled = el("enableLock").disabled = on;
+      el("page").inert = on;
+    }
+    el("enableLock").onclick = async () => {
+      if (busy || protectedMode || warning || el("page").hidden) return;
+      const secret = el("newSecret").value,
+        version = generation;
+      const same = secret === el("repeatSecret").value;
+      el("newSecret").value = el("repeatSecret").value = "";
+      const out = el("setupError");
+      if (!same || Array.from(secret.trim()).length < 12) {
+        out.textContent = tr("请两次输入相同的口令，至少 12 个字符。");
+        el("newSecret").focus();
+        return;
+      }
+      if (
+        dirty &&
+        !confirm(
+          english
+            ? "Discard unsaved note and lock?"
+            : "放弃未保存的感受并锁定？",
+        )
+      )
+        return;
+      setBusy(true);
+      out.textContent = tr("处理中…");
+      try {
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const active = { salt, key: await vault(secret, salt) };
+        const raw = await seal(active, JSON.stringify({ v: 2, events, notes }));
+        if (!current(version)) return;
+        if (localStorage.getItem(key) !== snapshot) throw Error();
+        localStorage.setItem(key, raw);
+        snapshot = raw;
+        protectedMode = true;
+        mask(true);
+      } catch {
+        if (current(version))
+          out.textContent = tr(
+            "未能加密。请检查安全环境、存储权限及其他标签页。",
+          );
+      } finally {
+        setBusy(false);
+      }
+    };
+    el("unlock").onclick = async () => {
+      if (!protectedMode || busy || session || stale) return;
+      const secret = el("unlockSecret").value,
+        version = generation;
+      el("unlockSecret").value = "";
+      setBusy(true);
+      el("gateError").textContent = tr("处理中…");
+      try {
+        const parts = snapshot.slice(prefix.length).split(":");
+        if (parts.length !== 3) throw Error();
+        const [salt, iv, cipher] = parts.map(bytesOf);
+        if (salt.length !== 16 || iv.length !== 12) throw Error();
+        const localKey = await vault(secret, salt);
+        const plain = await crypto.subtle.decrypt(
+          {
+            name: "AES-GCM",
+            iv,
+            additionalData: new TextEncoder().encode(aad),
+          },
+          localKey,
+          cipher,
+        );
+        const data = decode(new TextDecoder().decode(plain));
+        if (!current(version)) return;
+        if (localStorage.getItem(key) !== snapshot) throw Error();
+        session = { key: localKey, salt };
+        events = data.events;
+        notes = data.notes;
+        fill();
+        render("");
+        mask(false);
+        el("gateError").textContent = "";
+      } catch {
+        if (current(version)) {
+          mask(true);
+          el("gateError").textContent = tr(
+            "未能解锁。请检查口令、浏览器或本机数据。",
+          );
+        }
+      } finally {
+        setBusy(false);
+      }
+    };
+    el("unlockSecret").onkeydown = (e) => {
+      if (e.key === "Enter" && !e.isComposing) el("unlock").click();
+    };
     function restore() {
       try {
         const raw = localStorage.getItem(key);
         if (raw === null) return;
+        if (raw.startsWith(prefix)) {
+          snapshot = raw;
+          protectedMode = true;
+          return;
+        }
         const data = decode(raw);
         events = data.events;
         notes = data.notes;
@@ -572,9 +772,25 @@
         warning = "无法读取本机记录。仅临时使用，不会覆盖原数据。";
       }
     }
-    function update(list, message, keep = snapshot !== null, next = notes) {
+    async function update(
+      list,
+      message,
+      keep = snapshot !== null,
+      next = notes,
+      done,
+    ) {
+      if (busy || (protectedMode && !session)) return false;
+      const version = generation;
+      if (protectedMode && keep) setBusy(true);
       if (keep || snapshot !== null) {
         try {
+          let raw = keep
+            ? JSON.stringify({ v: 2, events: list, notes: next })
+            : null;
+          if (protectedMode && keep) {
+            raw = await seal(session, raw);
+            if (!current(version)) return false;
+          }
           if (localStorage.getItem(key) !== snapshot) {
             el("msg").textContent = tr(
               "本机记录已变化，未操作。请刷新后核对。",
@@ -582,9 +798,6 @@
             el("msg").focus();
             return false;
           }
-          const raw = keep
-            ? JSON.stringify({ v: 2, events: list, notes: next })
-            : null;
           if (keep) localStorage.setItem(key, raw);
           else localStorage.removeItem(key);
           snapshot = raw;
@@ -594,12 +807,20 @@
           );
           el("msg").focus();
           return false;
+        } finally {
+          setBusy(false);
         }
+      }
+      if (!keep) {
+        clearTimeout(idleTimer);
+        session = null;
+        protectedMode = false;
       }
       generation++;
       events = list;
       notes = next;
       render(message);
+      if (done) done();
       return true;
     }
     el("toggle").onclick = () => {
@@ -614,7 +835,11 @@
           update(events, tr("已开启本机保存。"), true);
       } else if (
         confirm(
-          tr("删除本机保存的日期与感受？本页仍保留临时记录，刷新后消失。"),
+          protectedMode
+            ? english
+              ? "Turn off the lock and delete the encrypted copy? Entries remain visible on this page only until reload."
+              : "关闭应用锁并删除加密副本？本页仍显示临时记录，刷新后消失。"
+            : tr("删除本机保存的日期与感受？本页仍保留临时记录，刷新后消失。"),
         )
       )
         update(events, tr("已删除本机副本，切换为临时模式。"), false);
@@ -719,7 +944,11 @@
         (snapshot === null
           ? tr("临时模式 · 刷新即清空")
           : tr("本机保存 · 未加密，不同步"));
-      el("toggle").hidden = !!warning;
+      if (protectedMode)
+        el("mode").textContent = tr("本机加密 · 后台或闲置 2 分钟锁定");
+      el("hide").textContent = protectedMode ? tr("立即锁定") : tr("暂时遮住");
+      el("setup").hidden = protectedMode || !!warning;
+      el("toggle").hidden = !!warning || (protectedMode && !session);
       el("toggle").textContent =
         snapshot === null ? tr("开启本机保存") : tr("关闭并删除本机副本");
       const active = events.length % 2;
@@ -742,16 +971,20 @@
           const btn = document.createElement("button");
           btn.textContent = tr("撤销这条");
           btn.onclick = () => {
-            if (
-              leaveDraft(d) &&
-              update(events.slice(0, -1), tr("已撤销，可改日期重新记录。"))
-            ) {
-              day.value = d;
-              if (el("forDate").textContent !== d) fill();
-              month = d.slice(0, 7);
-              calendar();
-              day.focus();
-            }
+            if (!leaveDraft(d)) return;
+            return update(
+              events.slice(0, -1),
+              tr("已撤销，可改日期重新记录。"),
+              snapshot !== null,
+              notes,
+              () => {
+                day.value = d;
+                if (el("forDate").textContent !== d) fill();
+                month = d.slice(0, 7);
+                calendar();
+                day.focus();
+              },
+            );
           };
           li.append(btn);
         }
@@ -765,10 +998,14 @@
       if (!last) return "";
       if (events.length % 2)
         return day.value < last
-          ? (english ? `Choose a date on or after ${last}.` : `请选择 ${last} 当天或之后的日期。`)
+          ? english
+            ? `Choose a date on or after ${last}.`
+            : `请选择 ${last} 当天或之后的日期。`
           : "";
       return day.value <= last
-        ? (english ? `Choose a date after ${last}.` : `请选择 ${last} 之后的日期。`)
+        ? english
+          ? `Choose a date after ${last}.`
+          : `请选择 ${last} 之后的日期。`
         : "";
     }
     save.onclick = () => {
@@ -781,47 +1018,80 @@
         return;
       }
       const date = day.value;
-      if (
-        update(
-          [...events, date],
-          tr("已记下 ") +
-            date +
-            (events.length % 2 ? tr(" 结束") : tr(" 开始")) +
-            tr("，可在记录中撤销。"),
-        )
-      ) {
-        month = date.slice(0, 7);
-        day.value = date;
-        if (el("forDate").textContent !== date) fill();
-        calendar();
-      }
+      return update(
+        [...events, date],
+        tr("已记下 ") +
+          date +
+          (events.length % 2 ? tr(" 结束") : tr(" 开始")) +
+          tr("，可在记录中撤销。"),
+        snapshot !== null,
+        notes,
+        () => {
+          month = date.slice(0, 7);
+          day.value = date;
+          if (el("forDate").textContent !== date) fill();
+          calendar();
+        },
+      );
     };
     el("clear").onclick = () => {
-      if (
-        confirm(tr("清空当前模式下的全部记录？无法恢复。")) &&
-        update([], tr("记录已清空。"), snapshot !== null, {})
-      ) {
+      if (!confirm(tr("清空当前模式下的全部记录？无法恢复。"))) return;
+      return update([], tr("记录已清空。"), snapshot !== null, {}, () => {
         day.value = today();
         fill();
         month = day.value.slice(0, 7);
         calendar();
         save.focus();
-      }
+      });
     };
+    let idleTimer,
+      stale = false;
+    function resetIdle() {
+      clearTimeout(idleTimer);
+      if (session) idleTimer = setTimeout(() => mask(true), 120000);
+    }
+    for (const event of ["pointerdown", "keydown", "input", "scroll"])
+      document.addEventListener(event, resetIdle, {
+        capture: true,
+        passive: true,
+      });
     function mask(on) {
+      if (!on && protectedMode && !session) return;
+      el("gate").hidden = !protectedMode || stale;
+      el("show").hidden = protectedMode && !stale;
       if (on) {
         generation++;
+        for (const id of ["newSecret", "repeatSecret", "unlockSecret"])
+          el(id).value = "";
+        el("gateError").textContent = el("setupError").textContent = "";
+        if (protectedMode) {
+          el("page").hidden = true;
+          session = null;
+          events = [];
+          notes = {};
+          day.max = day.value = today();
+          month = day.value.slice(0, 7);
+          el("result").textContent = "";
+          for (const panel of document.querySelectorAll("details"))
+            panel.open = false;
+          fill();
+          render("");
+        }
         el("pass").value = "";
         el("file").value = "";
       }
+      resetIdle();
       el("page").hidden = on;
       el("cover").hidden = !on;
-      el(on ? "show" : "hide").focus();
+      el(
+        on ? (protectedMode && !stale ? "unlockSecret" : "show") : "hide",
+      ).focus();
     }
     el("hide").onclick = () => mask(true);
     el("show").onclick = () => mask(false);
     window.addEventListener("storage", (e) => {
       if (snapshot !== null && (e.key === key || e.key === null)) {
+        stale = true;
         mask(true);
         el("show").textContent = english
           ? "Data changed · reload"
@@ -873,6 +1143,7 @@
       return decode(new TextDecoder().decode(raw));
     }
     async function transfer(load) {
+      if (busy || (protectedMode && !session)) return;
       const out = el("result"),
         secret = el("pass").value,
         version = generation;
@@ -898,14 +1169,25 @@
                 data.events.length +
                 tr(" · 感受：") +
                 Object.keys(data.notes).length +
-                (snapshot === null ? tr(" · 临时模式") : tr(" · 本机明文保存")),
+                (snapshot === null
+                  ? tr(" · 临时模式")
+                  : protectedMode
+                    ? english
+                      ? " · encrypted locally"
+                      : " · 本机加密"
+                    : tr(" · 本机明文保存")),
             )
           ) {
             out.textContent = tr("已取消。");
             return;
           }
           if (
-            !update(data.events, tr("已恢复。"), snapshot !== null, data.notes)
+            !(await update(
+              data.events,
+              tr("已恢复。"),
+              snapshot !== null,
+              data.notes,
+            ))
           )
             throw Error();
           fill();
@@ -963,16 +1245,19 @@
         if (Object.hasOwn(dict, source)) labels.push([node, source]);
       }
     }
+    el("gateLang").onclick = () => el("lang").click();
     el("lang").onclick = () => {
       english = !english;
       document.documentElement.lang = english ? "en" : "zh-CN";
       document.title = english ? "Notes" : "小记";
-      el("lang").textContent = english ? "中文" : "English";
+      el("gateLang").textContent = el("lang").textContent = english
+        ? "中文"
+        : "English";
       for (const [node, text] of labels) node.data = tr(text);
       document
         .querySelector("section")
         .setAttribute("aria-label", english ? "Calendar" : "月历");
-      for (const id of ["offline", "result"]) {
+      for (const id of ["offline", "result", "gateError", "setupError"]) {
         const n = el(id);
         const original = Object.keys(dict).find(
           (k) => dict[k] === n.textContent && n.textContent,
@@ -987,8 +1272,11 @@
     day.max = day.value = today();
     fill();
     render("");
-    el("page").hidden = false;
-    if (snapshot !== null && (events.length || Object.keys(notes).length))
+    if (
+      protectedMode ||
+      (snapshot !== null && (events.length || Object.keys(notes).length))
+    )
       mask(true);
+    else el("page").hidden = false;
   </script>
 </html>
