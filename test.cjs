@@ -2,11 +2,12 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { JSDOM } = require("jsdom");
 const html = readFileSync(__dirname + "/index.html", "utf8");
-const load = (storage) =>
+const load = (storage, configure) =>
   new JSDOM(html, {
     runScripts: "dangerously",
     pretendToBeVisual: true,
     beforeParse(w) {
+      configure?.(w);
       if (storage) Object.defineProperty(w, "localStorage", { value: storage });
       Object.defineProperty(w, "crypto", {
         value: require("node:crypto").webcrypto,
@@ -381,6 +382,97 @@ async function lockTest() {
   app = load(disk);
   await unlock();
   assert.equal(by("rows").children.length, 2);
+
+  // Simulated platform credential; all wrapping and record crypto is real.
+  assert.ok(by("deviceUnlock").hidden);
+  let mode = "ok",
+    calls = 0;
+  const beforeEnroll = db.get(key);
+  function platform(app) {
+    app.isSecureContext = true;
+    app.PublicKeyCredential = class {};
+    Object.defineProperty(app.navigator, "credentials", {
+      value: {
+        async create({ publicKey: p }) {
+          assert.equal(p.authenticatorSelection.userVerification, "required");
+          assert.equal(
+            p.authenticatorSelection.authenticatorAttachment,
+            "platform",
+          );
+          calls++;
+          return {
+            rawId: new Uint8Array([1, 2, 3]).buffer,
+            getClientExtensionResults: () => ({ prf: { enabled: true } }),
+          };
+        },
+        async get({ publicKey: p }) {
+          assert.equal(p.userVerification, "required");
+          assert.equal(p.extensions.prf.eval.first.length, 32);
+          assert.equal(p.allowCredentials[0].id[1], 2);
+          if (mode === "cancel") throw Error();
+          return {
+            rawId: new Uint8Array([1, 2, 3]).buffer,
+            getClientExtensionResults: () =>
+              mode === "unsupported"
+                ? {}
+                : {
+                    prf: {
+                      results: {
+                        first: new Uint8Array(32).fill(mode === "wrong" ? 8 : 7)
+                          .buffer,
+                      },
+                    },
+                  },
+          };
+        },
+      },
+    });
+  }
+  platform(app);
+  const enroll = async (secret = pass) => {
+    by("deviceSecret").value = secret;
+    await by("enroll").onclick();
+  };
+  await enroll("wrong-long-passphrase");
+  assert.equal(calls, 0);
+  mode = "unsupported";
+  await enroll();
+  assert.equal(db.size, 1);
+  mode = "ok";
+  blocked = true;
+  await enroll();
+  blocked = false;
+  assert.equal(db.size, 1);
+  await enroll();
+  assert.equal(db.size, 2);
+  assert.equal(db.get(key), beforeEnroll);
+  assert.ok(!Array.from(db.values()).join("").includes(pass));
+  app.close();
+  app = load(disk, platform);
+  assert.ok(!by("deviceUnlock").hidden);
+  by("gateLang").click();
+  assert.ok(!by("deviceUnlock").hidden);
+  for (mode of ["cancel", "wrong", "unsupported"]) {
+    await by("deviceUnlock").onclick();
+    assert.ok(by("page").hidden);
+  }
+  mode = "ok";
+  const attempt = by("deviceUnlock").onclick();
+  app.dispatchEvent(new app.Event("pagehide"));
+  await attempt;
+  assert.ok(by("page").hidden);
+  await by("deviceUnlock").onclick();
+  assert.equal(by("rows").children.length, 2);
+  app.confirm = () => true;
+  by("forgetDevice").click();
+  assert.equal(db.size, 1);
+  by("hide").click();
+  assert.ok(by("deviceUnlock").hidden);
+  await unlock();
+  assert.ok(!by("page").hidden);
+  console.log(
+    "PASS simulated WebAuthn PRF, failed enrollment, cancellation, relock, removal and fallback",
+  );
   app.dispatchEvent(new app.StorageEvent("storage", { key }));
   assert.ok(by("page").hidden && by("gate").hidden);
   app.close();
