@@ -36,7 +36,8 @@
     }
     h1 {
       font: bold 1.65em serif;
-      margin: 1.4em 0 0.6em;
+      margin: 0.7em 0 0.45em;
+      line-height: 1.25;
     }
     button,
     input,
@@ -140,8 +141,30 @@
       color: #847880;
       cursor: default;
     }
+    .entryDate {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    #day {
+      flex: 1 1 11rem;
+      min-width: 0;
+      background: white;
+      font-variant-numeric: tabular-nums;
+    }
+    #day[aria-invalid] {
+      border: 2px solid #902938;
+    }
+    #page:has(#day[aria-invalid]) #msg {
+      color: #902938;
+    }
+    #msg { margin: 8px 0 12px; }
     #mode {
       display: block;
+      padding: 6px 10px;
+      background: #f2e5e8;
+      border-radius: 8px;
     }
     #toggle {
       padding-left: 0;
@@ -176,6 +199,16 @@
       ><button id="hide">暂时遮住</button>
     </header>
     <small id="mode" role="status"></small>
+    <h1 id="heading">记下这一天</h1>
+    <label class="entryDate"
+      >日期　<input
+        type="date"
+        min="1000-01-01"
+        id="day"
+        aria-describedby="msg"
+        autocomplete="off" /></label
+    ><button id="save">记录经期开始</button>
+    <p tabindex="-1" id="msg" role="status"></p>
     <details>
       <summary>知月 · 在学校第一次来月经，怎么开口？</summary>
       <p>
@@ -189,15 +222,6 @@
         >NHS · Starting your periods · 2026-12-20 核对来源，待专业审核</small
       >
     </details>
-    <h1 id="heading">记下这一天</h1>
-    <label
-      >日期　<input
-        type="date"
-        min="1000-01-01"
-        id="day"
-        autocomplete="off" /></label
-    ><button id="save">记录经期开始</button>
-    <p tabindex="-1" id="msg" role="status"></p>
     <details id="journal">
       <summary>身体与心情 · 可跳过</summary>
       <p id="forDate"></p>
@@ -438,6 +462,10 @@
       );
     }
     function fill() {
+      if (day.hasAttribute("aria-invalid")) {
+        day.removeAttribute("aria-invalid");
+        el("msg").textContent = "";
+      }
       dirty = false;
       el("forDate").textContent = day.value;
       for (const id of Object.keys(fields))
@@ -630,6 +658,7 @@
       if (el("forDate").textContent !== date) fill();
       month = date.slice(0, 7);
       calendar();
+      day.removeAttribute("aria-invalid");
       el("msg").textContent = tr("已选 ") + date + tr("，尚未记录。");
       save.focus();
     }
@@ -698,6 +727,7 @@
         ? tr("开始于 ") + events.at(-1)
         : tr("记下这一天");
       save.textContent = active ? tr("记录经期结束") : tr("记录经期开始");
+      day.removeAttribute("aria-invalid");
       el("msg").textContent = message;
       el("count").textContent = tr("记录与删除 · ") + events.length + tr(" 条");
       const noteCount = Object.keys(notes).length;
@@ -728,19 +758,26 @@
         el("rows").prepend(li);
       });
     }
+    function dateError() {
+      if (!valid(day.value) || day.value > today() || !day.validity.valid)
+        return tr("请选择今天或之前的日期。");
+      const last = events.at(-1);
+      if (!last) return "";
+      if (events.length % 2)
+        return day.value < last
+          ? (english ? `Choose a date on or after ${last}.` : `请选择 ${last} 当天或之后的日期。`)
+          : "";
+      return day.value <= last
+        ? (english ? `Choose a date after ${last}.` : `请选择 ${last} 之后的日期。`)
+        : "";
+    }
     save.onclick = () => {
       day.max = today();
-      if (!valid(day.value) || day.value > day.max || !day.validity.valid) {
-        render(tr("请选择今天或之前的日期。"));
+      const error = dateError();
+      if (error) {
+        render(error);
+        day.setAttribute("aria-invalid", "true");
         day.focus();
-        return;
-      }
-      if (
-        events.length &&
-        (day.value < events.at(-1) ||
-          (events.length % 2 === 0 && day.value === events.at(-1)))
-      ) {
-        render(tr("日期顺序有误，请检查上条记录。"));
         return;
       }
       const date = day.value;
@@ -942,7 +979,9 @@
         );
         n.textContent = tr(original || n.textContent);
       }
-      render("");
+      const error = day.hasAttribute("aria-invalid") ? dateError() : "";
+      render(error);
+      if (error) day.setAttribute("aria-invalid", "true");
     };
     restore();
     day.max = day.value = today();
