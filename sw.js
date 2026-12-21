@@ -1,5 +1,5 @@
 const prefix = "journal-" + self.registration.scope + "-",
-  cacheName = prefix + "10rc1-lock1";
+  cacheName = prefix + "10rc1-lock2";
 const url = (path) => new URL(path, self.registration.scope).href;
 const assets = ["index.html", "manifest.webmanifest", "192.png", "512.png"].map(
   url,
