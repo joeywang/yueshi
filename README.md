@@ -1,12 +1,16 @@
 # 月事 · YueShi
 
+**[在线体验 · Open the GitHub Pages demo](https://joeywang.github.io/yueshi/)**
+
+仅用虚构数据试用。演示站与同一账号下使用相同域名的其他 GitHub Pages 项目共享浏览器存储空间。其他域名下的记录不会自动迁移。请勿在演示站导入真实备份。
+
 一个可以离线打开的中英文经期记录交互原型。无需注册，不接入分析服务，也不需要服务器。
 
 **目前是体验版，请只用虚构日期。默认临时模式，刷新即清空。可选「本机应用锁」加密保存，或在页底另选明文保存。**
 
 ## 怎么试用
 
-下载 `index.html`，用支持 JavaScript 的浏览器打开，无需安装或构建。
+打开上方链接即可试用。也可以下载 `index.html`，用支持 JavaScript 的浏览器打开，无需安装或构建。
 
 - 通过月历或日期框选择今天或之前的日期，依次记录经期开始和结束。
 - 展开「记录与删除」，撤销最后一条并改正，或确认清空全部记录。
@@ -31,6 +35,8 @@ node test.cjs
 模拟 DOM 测试不能替代手机真机的遮屏与无障碍验证。
 
 ## English
+
+[Try YueShi on GitHub Pages](https://joeywang.github.io/yueshi/). Use fictional data only. Other projects on the same Pages host share this browser storage origin. Records from other domains do not transfer automatically. Do not import personal backups into the demo.
 
 YueShi is a bilingual, single-file period tracking prototype. Open `index.html` locally. Use fictional dates only: entries disappear on refresh by default. Legacy opt-in plaintext storage is unencrypted, origin-specific and may not work for local files. Turning it off deletes the stored copy. The cover is not a lock. Never post personal health data in public issues or pull requests.
 
