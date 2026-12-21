@@ -28,11 +28,17 @@
 测试直接载入发布的 `index.html`。使用 Node.js 和仅供测试的 jsdom：
 
 ```sh
-npm install --no-save --package-lock=false --ignore-scripts jsdom@26.1.0
-node test.cjs
+npm ci --ignore-scripts
+npm test
 ```
 
 模拟 DOM 测试不能替代手机真机的遮屏与无障碍验证。
+
+## 自动发布 · GitHub Pages
+
+每次推送或合并到 `main` 后，[GitHub Actions](https://github.com/joeywang/yueshi/actions/workflows/pages.yml) 会先运行回归测试和离线模拟测试。全部通过后，只发布 `index.html`、`sw.js`、`manifest.webmanifest`、`192.png` 和 `512.png`。更新离线资源时请同步更新 `sw.js` 的缓存版本。
+
+Pushes to `main` automatically deploy the five runtime files to GitHub Pages after both test suites pass.
 
 ## English
 
